@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller Experiencial 3: Ecocardiograma Espiritual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        spiritual: {
+                            light: '#e0f2f1',
+                            DEFAULT: '#80cbc4',
+                            dark: '#00695c',
+                            accent: '#ffb74d'
+                        }
+                    },
+                    fontFamily: {
+                        heading: ['Cinzel', 'serif'],
+                        body: ['Lato', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+            color: #0f172a;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Glassmorphism effects */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            opacity: 0.6;
+            pointer-events: none; /* Let clicks pass through to content */
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ffb74d; /* Accent color */
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 0 10px rgba(255, 183, 77, 0.5);
+            transition: transform 0.2s;
+        }
+        
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #80cbc4;
+            border-radius: 2px;
+            border: none;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: #475569;
+        }
+
+        .slider-container {
+            position: relative;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            background: rgba(255,255,255,0.5);
+            transition: all 0.3s ease;
+        }
+        
+        .slider-container:hover {
+            background: rgba(255,255,255,0.8);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .pulse-text {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        
+        textarea {
+            resize: vertical;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent,
+                transparent 29px,
+                rgba(128, 203, 196, 0.3) 30px
+            );
+            line-height: 30px;
+            padding: 0 10px;
+            border: none;
+            background-attachment: local;
+        }
+        
+        textarea:focus {
+            outline: none;
+            box-shadow: inset 0 0 0 2px rgba(128, 203, 196, 0.5);
+            border-radius: 8px;
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <div id="canvas-container"></div>
+
+    <div class="max-w-4xl mx-auto p-4 sm:p-8 relative z-10">
+        
+        <header class="glass-panel rounded-2xl p-6 mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-center md:text-left">
+                <h2 class="text-spiritual-dark text-xl sm:text-2xl font-light tracking-wider mb-2">Taller experiencial 3</h2>
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-teal-800 drop-shadow-sm">Ecocardiograma Espiritual</h1>
+            </div>
+            
+            <div class="glass-panel p-4 rounded-xl w-full md:w-auto shadow-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <label class="text-sm font-bold text-gray-600 uppercase tracking-wide">Fecha:</label>
+                    <input type="date" class="bg-transparent border-b-2 border-teal-300 focus:border-teal-600 outline-none text-gray-800 w-full" id="fecha">
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="text-sm font-bold text-gray-600 uppercase tracking-wide">Paciente:</label>
+                    <input type="text" placeholder="Tu nombre..." class="bg-transparent border-b-2 border-teal-300 focus:border-teal-600 outline-none text-gray-800 w-full" id="paciente">
+                </div>
+            </div>
+        </header>
+
+        <section class="glass-panel rounded-2xl p-6 sm:p-8 mb-8">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                </div>
+                <h2 class="text-2xl font-bold text-teal-800">Escuchar el latido</h2>
+            </div>
+            
+            <p class="text-lg text-gray-700 mb-6 font-medium italic">¿Qué hace latir realmente mi corazón cuando nadie me observa?</p>
+            
+            <div class="relative">
+                <textarea id="reflexion-latido" rows="6" class="w-full text-gray-800 text-lg transition-all duration-300" placeholder="Escribe aquí tus reflexiones más profundas..."></textarea>
+                <div class="absolute bottom-2 right-2 opacity-50">
+                    <svg class="w-6 h-6 text-teal-500 animate-pulse" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"></path></svg>
+                </div>
+            </div>
+        </section>
+
+        <section class="glass-panel rounded-2xl p-6 sm:p-8 mb-8">
+            <h2 class="text-2xl font-bold text-teal-800 mb-8 border-b-2 border-teal-200 pb-2 inline-block">Hacia dónde fluye la energía del corazón</h2>
+
+            <!-- Slider 1 -->
+            <div class="slider-container">
+                <label for="esperanza" class="block text-xl font-semibold text-gray-800 mb-4">¿Qué alimenta mi esperanza?</label>
+                <input type="range" id="esperanza" min="0" max="100" value="50" oninput="updateValue('val-esperanza', this.value); updateHeartbeat(this.value)">
+                <div class="range-labels">
+                    <span>Nada (0)</span>
+                    <span>Poco (20)</span>
+                    <span>Algo (40)</span>
+                    <span>Bastante (60)</span>
+                    <span>Mucho (80)</span>
+                    <span>Totalmente (100)</span>
+                </div>
+                <p class="text-right text-teal-600 font-bold mt-2">Nivel: <span id="val-esperanza">50</span>%</p>
+                <input type="text" placeholder="Detalla qué es eso que alimenta tu esperanza..." class="w-full mt-3 p-2 bg-white/50 rounded border border-teal-200 focus:outline-none focus:border-teal-500">
+            </div>
+
+            <!-- Slider 2 -->
+            <div class="slider-container">
+                <label for="alegria" class="block text-xl font-semibold text-gray-800 mb-4">¿Qué drena mi alegría?</label>
+                <input type="range" id="alegria" min="0" max="100" value="50" oninput="updateValue('val-alegria', this.value); updateDarkness(this.value)">
+                <div class="range-labels">
+                    <span>Nada (0)</span>
+                    <span>20</span>
+                    <span>40</span>
+                    <span>60</span>
+                    <span>80</span>
+                    <span>Totalmente (100)</span>
+                </div>
+                <p class="text-right text-orange-500 font-bold mt-2">Nivel: <span id="val-alegria">50</span>%</p>
+                <input type="text" placeholder="Identifica qué situaciones o cosas te quitan la alegría..." class="w-full mt-3 p-2 bg-white/50 rounded border border-teal-200 focus:outline-none focus:border-orange-400">
+            </div>
+
+            <!-- Slider 3 -->
+            <div class="slider-container">
+                <label for="vocacion" class="block text-xl font-semibold text-gray-800 mb-4">¿Qué fortalece mi vocación?</label>
+                <input type="range" id="vocacion" min="0" max="100" value="50" oninput="updateValue('val-vocacion', this.value); updateParticles(this.value)">
+                <div class="range-labels">
+                    <span>Nada (0)</span>
+                    <span>20</span>
+                    <span>40</span>
+                    <span>60</span>
+                    <span>80</span>
+                    <span>Totalmente (100)</span>
+                </div>
+                <p class="text-right text-teal-600 font-bold mt-2">Nivel: <span id="val-vocacion">50</span>%</p>
+                <input type="text" placeholder="¿Qué acciones o personas reafirman tu camino?..." class="w-full mt-3 p-2 bg-white/50 rounded border border-teal-200 focus:outline-none focus:border-teal-500">
+            </div>
+
+            <!-- Slider 4 -->
+            <div class="slider-container">
+                <label for="libertad" class="block text-xl font-semibold text-gray-800 mb-4">¿Qué bloquea mi libertad interior?</label>
+                <input type="range" id="libertad" min="0" max="100" value="50" oninput="updateValue('val-libertad', this.value)">
+                <div class="range-labels">
+                    <span>Nada (0)</span>
+                    <span>20</span>
+                    <span>40</span>
+                    <span>60</span>
+                    <span>80</span>
+                    <span>Totalmente (100)</span>
+                </div>
+                <p class="text-right text-orange-500 font-bold mt-2">Nivel: <span id="val-libertad">50</span>%</p>
+                <input type="text" placeholder="Reconoce tus miedos o apegos..." class="w-full mt-3 p-2 bg-white/50 rounded border border-teal-200 focus:outline-none focus:border-orange-400">
+            </div>
+        </section>
+        
+        <div class="text-center mt-8 mb-12">
+            <button onclick="saveReflection()" class="bg-teal-600 hover:bg-teal-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform transform hover:-translate-y-1 hover:shadow-xl text-lg">
+                Guardar Mi Ecocardiograma
+            </button>
+        </div>
+
+        <!-- Custom Modal for Alerts -->
+        <div id="customModal" class="modal">
+            <div class="modal-content glass-panel">
+                <h3 class="text-2xl font-bold text-teal-800 mb-4" id="modalTitle">Mensaje</h3>
+                <p class="text-lg text-gray-700 mb-6" id="modalMessage">Cuerpo del mensaje</p>
+                <button onclick="closeModal()" class="bg-teal-600 hover:bg-teal-500 text-white font-bold py-2 px-6 rounded-full transition-colors">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // UI Helpers
+        function updateValue(id, value) {
+            document.getElementById(id).textContent = value;
+        }
+
+        // Modal functions to replace alert()
+        function showModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('customModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').style.display = 'none';
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            let modal = document.getElementById('customModal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+
+        function saveReflection() {
+            const nombre = document.getElementById('paciente').value;
+            if(!nombre) {
+                showModal("Atención", "Por favor, ingresa tu nombre de paciente antes de guardar.");
+                return;
+            }
+            showModal("Guardado", `Gracias ${nombre}, tu ecocardiograma espiritual ha sido registrado exitosamente. La energía fluye.`);
+        }
+
+        // --- Three.js 3D Background Animation ---
+        let scene, camera, renderer;
+        let heartMesh;
+        let particles;
+        let baseHeartScale = 1;
+        let heartbeatSpeed = 0.05;
+        let pulseIntensity = 0.1;
+        
+        // Variables connected to sliders
+        let colorLightness = 0.5; // Controlled by "drena alegria" (darkness)
+        let particleCountMultiplier = 1; // Controlled by "fortalece vocacion"
+
+        function init3D() {
+            // Setup scene
+            scene = new THREE.Scene();
+            // Fog to fade out into background
+            scene.fog = new THREE.FogExp2(0xf0fdfa, 0.05);
+
+            // Setup camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 15;
+
+            // Setup renderer
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffb74d, 0.8);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+            
+            const pointLight = new THREE.PointLight(0x80cbc4, 2, 20);
+            pointLight.position.set(0, 0, 0);
+            scene.add(pointLight);
+
+            createHeart();
+            createParticles();
+
+            // Handle resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Mouse interaction for subtle camera movement
+            document.addEventListener('mousemove', onMouseMove, false);
+
+            animate();
+        }
+
+        // Create a stylized 3D heart shape
+        function createHeart() {
+            const shape = new THREE.Shape();
+            const x = 0, y = 0;
+            
+            // Heart formula
+            shape.moveTo( x + 2.5, y + 2.5 );
+            shape.bezierCurveTo( x + 2.5, y + 2.5, x + 2.0, y, x, y );
+            shape.bezierCurveTo( x - 3.0, y, x - 3.0, y + 3.5,x - 3.0,y + 3.5 );
+            shape.bezierCurveTo( x - 3.0, y + 5.5, x - 1.0, y + 7.7, x + 2.5, y + 9.5 );
+            shape.bezierCurveTo( x + 6.0, y + 7.7, x + 8.0, y + 5.5, x + 8.0, y + 3.5 );
+            shape.bezierCurveTo( x + 8.0, y + 3.5, x + 8.0, y, x + 5.0, y );
+            shape.bezierCurveTo( x + 3.5, y, x + 2.5, y + 2.5, x + 2.5, y + 2.5 );
+
+            const extrudeSettings = { depth: 1, bevelEnabled: true, bevelSegments: 4, steps: 2, bevelSize: 0.5, bevelThickness: 0.5 };
+            const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+            
+            // Center geometry
+            geometry.computeBoundingBox();
+            const centerOffset = - 0.5 * ( geometry.boundingBox.max.x - geometry.boundingBox.min.x );
+            const centerOffsetY = - 0.5 * ( geometry.boundingBox.max.y - geometry.boundingBox.min.y );
+            geometry.translate( centerOffset, centerOffsetY, 0 );
+
+            // Wireframe material for a more "spiritual/energy" look
+            const material = new THREE.MeshPhongMaterial({ 
+                color: 0x80cbc4, 
+                wireframe: true,
+                transparent: true,
+                opacity: 0.8,
+                emissive: 0x00695c,
+                emissiveIntensity: 0.5
+            });
+            
+            heartMesh = new THREE.Mesh(geometry, material);
+            
+            // Rotate upside down because shape is drawn that way
+            heartMesh.rotation.z = Math.PI;
+            // Scale it down a bit initially
+            heartMesh.scale.set(0.5, 0.5, 0.5);
+            
+            scene.add(heartMesh);
+        }
+
+        // Create flowing energy particles
+        function createParticles() {
+            if(particles) scene.remove(particles);
+
+            const particleCount = 500 * particleCountMultiplier;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+
+            const color = new THREE.Color();
+
+            for (let i = 0; i < particleCount; i++) {
+                // Sphere distribution
+                const r = 10 + Math.random() * 5;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+
+                const x = r * Math.sin(phi) * Math.cos(theta);
+                const y = r * Math.sin(phi) * Math.sin(theta);
+                const z = r * Math.cos(phi);
+
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+
+                // Color varies between teal and gold based on lightness variable
+                if (Math.random() > 0.5) {
+                    color.setHSL(0.45, 0.5, colorLightness); // Teal-ish
+                } else {
+                    color.setHSL(0.1, 0.8, colorLightness); // Gold-ish
+                }
+                
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.15,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+        }
+
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetX = 0;
+        let targetY = 0;
+        const windowHalfX = window.innerWidth / 2;
+        const windowHalfY = window.innerHeight / 2;
+
+        function onMouseMove(event) {
+            mouseX = (event.clientX - windowHalfX);
+            mouseY = (event.clientY - windowHalfY);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Hooks for sliders to affect 3D scene
+        function updateHeartbeat(value) {
+            // Esperanza affects heartbeat strength and size
+            const val = parseInt(value);
+            baseHeartScale = 0.3 + (val / 100) * 0.4;
+            pulseIntensity = 0.05 + (val / 100) * 0.15;
+            
+            // Update emissive color intensity
+            if(heartMesh) {
+                heartMesh.material.emissiveIntensity = 0.2 + (val / 100) * 0.8;
+            }
+        }
+
+        function updateDarkness(value) {
+            // Alegria drenada makes things darker/heavier
+            const val = parseInt(value);
+            // 0 drained = bright (0.7), 100 drained = dark (0.2)
+            colorLightness = 0.7 - (val / 100) * 0.5; 
+            
+            // Re-create particles to apply new colors
+            createParticles();
+            
+            // Affect fog to make environment darker
+            scene.fog.density = 0.02 + (val / 100) * 0.06;
+        }
+
+        function updateParticles(value) {
+            // Vocacion affects number of energy particles
+            const val = parseInt(value);
+            // 0 vocacion = 0.2 mult, 100 vocacion = 2.0 mult
+            particleCountMultiplier = 0.2 + (val / 100) * 1.8;
+            createParticles();
+        }
+
+
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += heartbeatSpeed;
+
+            // Heartbeat animation (Sine wave based scaling)
+            if (heartMesh) {
+                // Heart beat logic: quick pump, pause, quick pump
+                let scale = baseHeartScale + Math.sin(time) * pulseIntensity;
+                // Add a second, smaller pump for realism
+                scale += Math.sin(time * 2) * (pulseIntensity * 0.3);
+                
+                heartMesh.scale.set(scale, scale, scale);
+                
+                // Slow rotation
+                heartMesh.rotation.y += 0.005;
+                heartMesh.rotation.x = Math.PI + Math.sin(time*0.5) * 0.1; // Gentle sway
+            }
+
+            // Animate particles (flowing energy)
+            if (particles) {
+                particles.rotation.y += 0.001;
+                particles.rotation.x += 0.0005;
+                
+                const positions = particles.geometry.attributes.position.array;
+                for(let i=0; i<positions.length; i+=3) {
+                    // Make them drift slowly
+                    positions[i] += Math.sin(time * 0.5 + positions[i+1]) * 0.01;
+                    positions[i+1] += Math.cos(time * 0.3 + positions[i]) * 0.01;
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Mouse interaction (parallax effect)
+            targetX = mouseX * .001;
+            targetY = mouseY * .001;
+            
+            if (camera) {
+                camera.position.x += (mouseX * 0.005 - camera.position.x) * 0.05;
+                camera.position.y += (-mouseY * 0.005 - camera.position.y) * 0.05;
+                camera.lookAt(scene.position);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Start 3D only after window loads
+        window.onload = function() {
+            init3D();
+            
+            // Set today's date by default
+            document.getElementById('fecha').valueAsDate = new Date();
+        };
+
+    </script>
+</body>
+</html>
